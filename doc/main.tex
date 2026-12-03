@@ -514,6 +514,32 @@ randomly initialized encoders, the random-projection baseline, the seeding of
 random weights, the 8-frame option used in Sec.~\ref{sec:res-confound}, and
 the scripts that run the experiments and collect the results.
 
+\section*{Contributions and Use of AI Tools}
+
+\textbf{Contributions.}
+\begin{itemize}
+\item \textbf{Roland Chen:} designed the ablation study and its decision rule,
+  implemented the randomly initialized encoders, the random-projection
+  baseline, the seeding and the 8-frame control, ran the local check runs and
+  the statistical analysis, and wrote the Introduction, Related Work, Method,
+  Experimental Setup and Conclusion of the report.
+  Organized and tested the code for submission.
+\item \textbf{Najwa Sougrati:} also helped design the ablation study, prepared
+  the GenVideo-Val data, wrote the shell script that runs the experiments,
+  ran the 110 main runs on her GPU, kept a log of the issues we ran into and
+  how we solved them, wrote the Results and Discussion of the report, designed
+  and built the presentation slides, and tested the code for submission.
+\end{itemize}
+Both members ran experiments on their own machines. We then compared the
+results: the report uses the 110 main runs, and the local runs served as
+checks on them.
+
+\textbf{Use of AI tools.} Claude was used to help debug code, understand
+challenging concepts and search for targeted literature; we checked every
+reference ourselves. It also helped improve our initial design for the
+ablation study, write the analysis scripts, edit the report text, and create
+the tables in the report.
+
 {\small
 \bibliographystyle{IEEEtran}
 \bibliography{references}
