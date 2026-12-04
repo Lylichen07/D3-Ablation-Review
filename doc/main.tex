@@ -212,8 +212,14 @@ checked against the reported 97.72 and 96.39 mAP.
 \textbf{Reading the thresholds.} We chose 88 and 70 by judgment when writing
 the proposal, with no statistical model behind them. For reference, 88 is
 6.3~mAP below the weakest of the ten pre-trained encoders reported for
-D3~(94.28). The thresholds were set before any result, and we do not move
-them. Instead, we add three readings beside them, all defined after the
+D3~(94.28). The paper also reports nine detectors trained on generated videos
+and tested on GenVideo~\cite{zheng2025d3}: the best reaches 88.07~mAP (FID)
+and the median 71.26 (NPR). Read this way, a random-weight D3 above 88 matches
+the best trained detector, one below 70 is no better than a typical one, and
+one in between beats a typical trained detector but not the best. These
+baselines compute AP with fake videos as the positive class (chance about
+41~mAP instead of 59), so this match is only indicative. The thresholds were
+set before any result, and we do not move them. Instead, we add three readings beside them, all defined after the
 proposal. First, chance
 performance is not 50 mAP. With real videos as the positive class, a random
 score has an expected AP equal to the share of real videos in the run. This
@@ -229,8 +235,8 @@ Since $m_0$ and $m_{\mathrm{ref}}$ are both known before any run, the
 thresholds translate into fixed shares: 88 mAP means keeping 74.7\% of the
 margin over chance, and 70 mAP means keeping 27.7\%. Accepting the hypothesis
 thus requires random encoders to keep about three quarters of what the
-pre-trained encoder gains over chance, and rejecting it requires them to lose
-about three quarters. Second, we check the verdict against the seed: we call
+pre-trained encoder gains over chance, rejecting it requires them to lose
+about three quarters, and the partial band is the middle half. Second, we check the verdict against the seed: we call
 it \emph{robust to the seed} when every seed of each random encoder falls on
 the same side of the threshold as its mean. Third, we check it against the
 choice of generators, with a bootstrap over subsets (Sec.~\ref{sec:stats}).
