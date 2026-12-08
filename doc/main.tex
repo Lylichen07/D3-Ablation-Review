@@ -53,8 +53,8 @@ encoders (X-CLIP B/16 and ResNet-18), the same two architectures with random
 weights (three seeds each), and a random projection of downsampled frames with
 no network. Following a decision rule fixed before any run, the randomly
 initialized ResNet-18 and X-CLIP reach 91.1 and 89.4 mAP, against 98.1 for
-pre-trained X-CLIP, so the hypothesis is accepted: they keep 83\% and 78\% of
-the margin that D3 reports over chance (97.7 against 59.4 mAP). The random
+pre-trained X-CLIP. Both exceed 88, the level of the best trained detector
+reported with D3 (88.07), so the hypothesis is accepted. The random
 projection, with no network, reaches 93.5 mAP. Pre-training still helps on
 every one of the ten generators (sign test, $p = 0.002$), by 5.6 mAP on average
 for ResNet-18 and 8.7 for X-CLIP. We also identify a
@@ -98,8 +98,8 @@ were fixed in our proposal before any experiment. Our contributions are:
   \item a reproduction of two encoder conditions from the D3 paper;
   \item an ablation with randomly initialized encoders (three seeds each) and
         a no-network random projection;
-  \item a statistical reading of the pre-registered thresholds: margins over
-        chance, seed-level checks, a paired test and bootstrap intervals
+  \item a statistical reading of the pre-registered thresholds: a comparison
+        with trained detectors, seed-level checks, a paired test and bootstrap intervals
         across generators;
   \item a frame-count confound that we found in the evaluation protocol, with
         a measurement and a bound on its effect on the verdict.
@@ -220,27 +220,14 @@ and the median 71.26 (NPR). Read this way, a random-weight D3 above 88 matches
 the best trained detector, one below 70 is no better than a typical one, and
 one in between beats a typical trained detector but not the best. These
 baselines compute AP with fake videos as the positive class (chance about
-41~mAP instead of 59), so this match is only indicative. The thresholds were
-set before any result, and we do not move them. Instead, we add three readings beside them, all defined after the
-proposal. First, chance
+41~mAP instead of 59), so this match is only indicative. Chance
 performance is not 50 mAP. With real videos as the positive class, a random
 score has an expected AP equal to the share of real videos in the run. This
 share varies with the size of each fake subset, from 50.0\% to 94.7\%
-(Table~\ref{tab:subsets}). The mean over the ten subsets, $m_0 = 59.37$,
-depends only on the class counts. We measure each condition $c$ by the share
-of the margin over chance that it keeps:
-\begin{equation}
-  \rho_c = \frac{\mathrm{mAP}_c - m_0}{m_{\mathrm{ref}} - m_0},
-\end{equation}
-with $m_{\mathrm{ref}} = 97.72$, the X-CLIP result reported in the paper.
-Since $m_0$ and $m_{\mathrm{ref}}$ are both known before any run, the
-thresholds translate into fixed shares: 88 mAP means keeping 74.7\% of the
-margin over chance, and 70 mAP means keeping 27.7\%. Accepting the hypothesis
-thus requires random encoders to keep about three quarters of what the
-pre-trained encoder gains over chance, rejecting it requires them to lose
-about three quarters, and the partial band is the middle half. Second, we check the verdict against the seed: we call
+(Table~\ref{tab:subsets}), and its mean over the ten subsets is 59.37 mAP.
+Beside the thresholds, we check the verdict against the seed: we call
 it \emph{robust to the seed} when every seed of each random encoder falls on
-the same side of the threshold as its mean. Third, we check it against the
+the same side of the threshold as its mean. We also check it against the
 choice of generators, with a bootstrap over subsets (Sec.~\ref{sec:stats}).
 
 % =====================================================================
@@ -326,8 +313,7 @@ sign test to the per-subset AP differences. We also resample the ten subsets
 with replacement (10\,000 resamples) to obtain 95\% percentile bootstrap
 intervals~\cite{efron1993} on mAP and on the gain from pre-training, and the
 share of resamples in which a random encoder falls below 88. With only ten
-subsets, these intervals are approximate. We also report the share of the
-margin over chance kept, $\rho$ (Sec.~\ref{sec:rule}).
+subsets, these intervals are approximate.
 
 \subsection{Implementation}
 
@@ -354,26 +340,24 @@ explain; we did not test this. We consider both conditions reproduced.
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2pt}
-\begin{tabular}{@{}clcccc@{}}
+\begin{tabular}{@{}clccc@{}}
 \toprule
-\# & Condition & mAP & Seeds & Generators & $\rho$ (\%) \\
+\# & Condition & mAP & Seeds & Generators \\
 \midrule
-1 & X-CLIP, pre-trained    & 98.10            & --           & 96.7--99.1 & 101.0 \\
-2 & ResNet-18, pre-trained & 96.76            & --           & 94.4--98.5 & 97.5 \\
-3 & ResNet-18, random      & 91.12 $\pm$ 0.78 & 90.30--91.84 & 87.4--94.6 & 82.8 \\
-4 & X-CLIP, random         & 89.43 $\pm$ 0.11 & 89.31--89.51 & 85.4--93.3 & 78.4 \\
-5 & Random projection      & 93.53 $\pm$ 0.01 & 93.52--93.54 & 90.5--96.3 & 89.1 \\
+1 & X-CLIP, pre-trained    & 98.10            & --           & 96.7--99.1 \\
+2 & ResNet-18, pre-trained & 96.76            & --           & 94.4--98.5 \\
+3 & ResNet-18, random      & 91.12 $\pm$ 0.78 & 90.30--91.84 & 87.4--94.6 \\
+4 & X-CLIP, random         & 89.43 $\pm$ 0.11 & 89.31--89.51 & 85.4--93.3 \\
+5 & Random projection      & 93.53 $\pm$ 0.01 & 93.52--93.54 & 90.5--96.3 \\
 \midrule
-  & Accept threshold       & 88.00            & --           & --         & 74.7 \\
-  & Reject threshold       & 70.00            & --           & --         & 27.7 \\
-  & Chance                 & 59.37           & --           & --         & 0.0 \\
+  & Accept threshold       & 88.00            & --           & --         \\
+  & Reject threshold       & 70.00            & --           & --         \\
+  & Chance                 & 59.37           & --           & --         \\
 \bottomrule
 \end{tabular}
 \caption{mAP per condition: mean $\pm$ standard deviation over three seeds
-for random conditions, lowest and highest seed, 95\% bootstrap interval over
-the ten generators (Sec.~\ref{sec:stats}), and $\rho$, the share of the margin
-over chance kept (Sec.~\ref{sec:rule}). $\rho$ is relative to the reported
-97.72, so our X-CLIP run exceeds 100\%.}
+for random conditions, lowest and highest seed, and 95\% bootstrap interval over
+the ten generators (Sec.~\ref{sec:stats}).}
 \label{tab:summary}
 \end{table}
 
@@ -383,14 +367,14 @@ The randomly initialized ResNet-18 and X-CLIP reach 91.12 and 89.43 mAP
 (Table~\ref{tab:summary}). Both exceed 88, so by the pre-registered rule
 \textbf{the hypothesis is accepted}. The verdict is robust to the seed: every
 seed of both encoders is above 88, the lowest at 89.31, so any accept
-threshold up to 89.31 gives the same verdict on every seed. It is less robust
-to the choice of generators. Over resampled subsets, the 95\% intervals are
-87.4--94.6 for ResNet-18-rand and 85.4--93.3 for X-CLIP-rand, which falls
-below 88 in 25\% of resamples (ResNet-18-rand in 5\%). X-CLIP-rand passes with
-the smallest margin, 1.4~mAP: its seeds vary by only 0.11, but its AP varies
-much more from one generator to another. The random encoders keep 82.8\% and
-78.4\% of the margin over chance, above the 74.7\% that the accept threshold
-represents.
+threshold up to 89.31 gives the same verdict on every seed. The verdict is less
+robust to the choice of generators. When we resample the ten subsets
+(Sec.~\ref{sec:stats}), the 95\% interval of the mAP is 87.4--94.6 for
+ResNet-18-rand and 85.4--93.3 for X-CLIP-rand. The mAP of X-CLIP-rand falls
+below 88 in 25\% of the resamples, and that of ResNet-18-rand in 5\%.
+X-CLIP-rand is the closest to the threshold, only 1.4~mAP above 88. Its mAP
+has a standard deviation of only 0.11 over seeds, but its AP changes much more
+from one generator to another (78.1 to 98.7, Table~\ref{tab:subsets}).
 
 Read separately, the random projection reaches 93.53 mAP with no network, so
 it would pass the accept threshold too. It even beats both random networks, on
@@ -440,8 +424,8 @@ WildScrape, the random projection does nearly as well as the random networks
 
 \subsection{What Carries the Performance}
 
-Random encoders keep about four fifths of the margin over chance, and a random
-projection of downsampled pixels keeps 89\%. Most of D3's signal therefore
+Random encoders reach 89.4 and 91.1 mAP, and a random projection of
+downsampled pixels reaches 93.5, against 98.1 for pre-trained X-CLIP. Most of D3's signal therefore
 comes from the second-order statistic itself, applied to almost any feature
 space that preserves distances between frames. The random networks even lose
 part of that signal, since both score below the random projection. We have not
@@ -470,7 +454,7 @@ spaces and even on downsampled pixels. The choice of a pre-trained encoder is
 worth 5 to 9~mAP, not the bulk of the performance. In practice, the
 no-network variant costs little more than loading the frames, while
 pre-trained X-CLIP remains the better detector, especially on hard subsets
-such as WildScrape.
+such as WildScrape and Lavie.
 
 \subsection{Limitations}
 
