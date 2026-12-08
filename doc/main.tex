@@ -4,6 +4,8 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage[font=footnotesize,labelsep=period]{caption}
+\renewcommand{\tablename}{Table}
 \usepackage{xcolor}
 \usepackage[hidelinks]{hyperref}
 
@@ -176,9 +178,6 @@ $\mathcal{N}(0, 1/768)$. The seed fixes the random weights. The same seed
 always gives the same weights.
 
 \begin{table}[t]
-\caption{Experimental conditions. Conditions 3--5 are run with seeds 0, 1
-and 2.}
-\label{tab:conditions}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -193,6 +192,9 @@ and 2.}
 5 & Random projection          & random, no network         & 768 \\
 \bottomrule
 \end{tabular}
+\caption{Experimental conditions. Conditions 3--5 are run with seeds 0, 1
+and 2.}
+\label{tab:conditions}
 \end{table}
 
 \subsection{Hypothesis and Decision Rule}
@@ -256,10 +258,6 @@ contains one. mAP is the unweighted mean of the ten per-subset APs, as in the
 paper, so Sora (56 fakes) counts as much as Gen2 (1000 fakes).
 
 \begin{table}[t]
-\caption{Fake subsets of GenVideo-Val and AP (\%) per condition, seeds
-averaged. ``8-fr.'': share of fakes scored on 8 frames instead of 16; all real
-videos are scored on 16. ``Chance'': expected AP of a random score.}
-\label{tab:subsets}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
@@ -282,6 +280,10 @@ WildScrape  &  914 &  13.3 & 52.25 & 92.85 & 87.93 & 85.20 & 84.82 & 84.43 \\
 mAP         &      &       & 59.37 & 98.10 & 96.76 & 91.12 & 89.43 & 93.53 \\
 \bottomrule
 \end{tabular}
+\caption{Fake subsets of GenVideo-Val and AP (\%) per condition, seeds
+averaged. ``8-fr.'': share of fakes scored on 8 frames instead of 16; all real
+videos are scored on 16. ``Chance'': expected AP of a random score.}
+\label{tab:subsets}
 \end{table}
 
 \subsection{Preprocessing}
@@ -349,12 +351,6 @@ first 1000 of each subset) and the random clip of each real video may
 explain; we did not test this. We consider both conditions reproduced.
 
 \begin{table}[t]
-\caption{mAP per condition: mean $\pm$ standard deviation over three seeds
-for random conditions, lowest and highest seed, 95\% bootstrap interval over
-the ten generators (Sec.~\ref{sec:stats}), and $\rho$, the share of the margin
-over chance kept (Sec.~\ref{sec:rule}). $\rho$ is relative to the reported
-97.72, so our X-CLIP run exceeds 100\%.}
-\label{tab:summary}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -373,6 +369,12 @@ over chance kept (Sec.~\ref{sec:rule}). $\rho$ is relative to the reported
   & Chance                 & 59.37           & --           & --         & 0.0 \\
 \bottomrule
 \end{tabular}
+\caption{mAP per condition: mean $\pm$ standard deviation over three seeds
+for random conditions, lowest and highest seed, 95\% bootstrap interval over
+the ten generators (Sec.~\ref{sec:stats}), and $\rho$, the share of the margin
+over chance kept (Sec.~\ref{sec:rule}). $\rho$ is relative to the reported
+97.72, so our X-CLIP run exceeds 100\%.}
+\label{tab:summary}
 \end{table}
 
 \subsection{Random Encoders and the Pre-Registered Verdict}
