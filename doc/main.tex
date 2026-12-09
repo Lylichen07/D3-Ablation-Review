@@ -215,8 +215,8 @@ checked against the reported 97.72 and 96.39 mAP.
 the proposal, with no statistical model behind them. For reference, 88 is
 6.3~mAP below the weakest of the ten pre-trained encoders reported for
 D3~(94.28). The paper also reports nine detectors trained on generated videos
-and tested on GenVideo~\cite{zheng2025d3}: the best reaches 88.07~mAP (FID)
-and the median 71.26 (NPR). Read this way, a random-weight D3 above 88 matches
+and tested on GenVideo~\cite{zheng2025d3}: the best reaches 88.07~mAP
+(FID~\cite{zheng2024fid}) and the median 71.26 (NPR~\cite{tan2024npr}). Read this way, a random-weight D3 above 88 matches
 the best trained detector, one below 70 is no better than a typical one, and
 one in between beats a typical trained detector but not the best. These
 baselines compute AP with fake videos as the positive class (chance about
@@ -370,7 +370,7 @@ seed of both encoders is above 88, the lowest at 89.31, so any accept
 threshold up to 89.31 gives the same verdict on every seed. The verdict is less
 robust to the choice of generators. When we resample the ten subsets
 (Sec.~\ref{sec:stats}), the 95\% interval of the mAP is 87.4--94.6 for
-ResNet-18-rand and 85.4--93.3 for X-CLIP-rand. The mAP of X-CLIP-rand falls
+ResNet-18-rand and 85.4--93.3 for X-CLIP-rand (conditions~3 and~4). The mAP of X-CLIP-rand falls
 below 88 in 25\% of the resamples, and that of ResNet-18-rand in 5\%.
 X-CLIP-rand is the closest to the threshold, only 1.4~mAP above 88. Its mAP
 has a standard deviation of only 0.11 over seeds, but its AP changes much more
@@ -424,7 +424,7 @@ WildScrape, the random projection does nearly as well as the random networks
 
 \subsection{What Carries the Performance}
 
-Random encoders reach 89.4 and 91.1 mAP, and a random projection of
+The random ResNet-18 and X-CLIP reach 91.1 and 89.4 mAP, and a random projection of
 downsampled pixels reaches 93.5, against 98.1 for pre-trained X-CLIP. Most of D3's signal therefore
 comes from the second-order statistic itself, applied to almost any feature
 space that preserves distances between frames. The random networks even lose
