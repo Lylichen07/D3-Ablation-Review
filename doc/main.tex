@@ -77,9 +77,21 @@ detectors trained on one generator often fail on the next. D3~\cite{zheng2025d3}
 avoids training altogether. It passes each frame through a pre-trained visual
 encoder, measures how far the features move between consecutive frames (first
 order), then how that movement changes (second order). The score of a video is
-the standard deviation of the second-order sequence. With an X-CLIP
+the standard deviation of the second-order sequence (Fig.~\ref{fig:d3}). With an X-CLIP
 encoder~\cite{ni2022xclip}, D3 reaches 97.72 mAP on
 GenVideo-Val~\cite{chen2024demamba}.
+
+\begin{figure*}[t]
+\centering
+\figbox[\textwidth]{image.psd.png}
+\caption{The D3 detector, reproduced from~\cite{zheng2025d3}. A visual
+encoder embeds each frame (zero-order features). The distances between
+consecutive embeddings give the first-order features, and their differences
+give the second-order features. The score is the standard deviation of the
+second-order features: a video above the threshold is classified as real,
+one below it as generated.}
+\label{fig:d3}
+\end{figure*}
 
 The D3 authors compare ten encoders and report between 94.28 and 97.72 mAP.
 They conclude that second-order features stay meaningful across feature
@@ -238,8 +250,8 @@ GenVideo-Val~\cite{chen2024demamba} contains real videos from
 MSR-VTT~\cite{xu2016msrvtt} and ten subsets of generated videos
 (Table~\ref{tab:subsets}). Each run pairs the same 1000 real videos with one
 fake subset, capped at its first 1000 videos. Videos with fewer than 8 frames
-cannot be scored. The evaluation code stops on them, so no completed run
-contains one. mAP is the unweighted mean of the ten per-subset APs, as in the
+cannot be scored. None of our subsets contain such a video; the evaluation would stop on one. 
+mAP is the unweighted mean of the ten per-subset APs, as in the
 paper, so Sora (56 fakes) counts as much as Gen2 (1000 fakes).
 
 \begin{table}[t]
@@ -416,6 +428,10 @@ projection; for the random networks, Lavie is harder (80.7 and 78.1). On
 WildScrape, the random projection does nearly as well as the random networks
 (84.4 against 85.2 and 84.8), and only pre-trained X-CLIP stands out (92.9).
 
+This bound is weakest for X-CLIP, whose encoder processes 16-frame videos as two independent groups of 8. 
+This may add a feature jump that only 16-frame videos have, so the confound may be larger for 
+X-CLIP than for the random projection, where we measured it.
+
 % =====================================================================
 \section{Discussion}
 \label{sec:discussion}
@@ -424,8 +440,8 @@ WildScrape, the random projection does nearly as well as the random networks
 
 The random ResNet-18 and X-CLIP reach 91.1 and 89.4 mAP, and a random projection of
 downsampled pixels reaches 93.5, against 98.1 for pre-trained X-CLIP. Most of D3's signal therefore
-comes from the second-order statistic itself, applied to almost any feature
-space that preserves distances between frames. The random networks even lose
+comes from the second-order statistic itself, applied to each of the three untrained feature spaces we tested, 
+all of which roughly preserve distance between frames. The random networks even lose
 part of that signal, since both score below the random projection. We have not
 tested why. One possibility is that their nonlinear layers change the
 distances between frames that D3 relies on, which a linear projection
@@ -478,6 +494,9 @@ such as WildScrape and Lavie.
         normalization layers of the random ResNet-18 use their initial
         statistics and act as the identity. Other initializations may behave
         differently.
+  \item All real videos come from MSR-VTT. A pixel-level statistic may partly 
+        separate video sources (compression, frame rate, camera motion) rather 
+        than real from generated content.
 \end{itemize}
 
 % =====================================================================
