@@ -440,10 +440,11 @@ $\lVert W^\top v\rVert^2 / \lVert v\rVert^2$ follows a $\chi^2$ distribution
 with $k = 768$ degrees of freedom divided by $k$. Its relative standard
 deviation is $\sqrt{2/k} \approx 5\%$. The distances $d_t$ that D3 computes on
 projected features are therefore close to the distances between the raw
-$32\times32$ frames, whatever the seed. Condition~5 thus measures D3 on
-downsampled pixels, and its result should depend little on the seed. Indeed,
-its three seeds span only 0.02~mAP, the smallest spread of all random
-conditions.
+$32\times32$ frames, whatever the seed. Condition~5 thus approximates D3 on
+downsampled pixels. This bound holds for each $d_t$, not for the differences
+$a_t$, which can be much smaller, so it does not by itself rule out an effect
+of the seed. In practice, the three seeds span only 0.02~mAP, the smallest
+spread of all random conditions.
 
 \subsection{Implications for D3}
 
