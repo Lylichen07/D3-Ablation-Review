@@ -4,7 +4,7 @@
 
 This repository is an ablation study of **D3**, a training-free detector for AI-generated videos, introduced in [*D3: Training-Free AI-Generated Video Detection Using Second-Order Features*](https://arxiv.org/abs/2508.00701) by Chende Zheng, Ruiqi Suo, Chenhao Lin, Zhengyu Zhao, Le Yang, Shuai Liu, Minghui Yang, Cong Wang, and Chao Shen (ICCV 2025, pp. 12852–12862). It is built on the [official D3 implementation](https://github.com/Zig-HS/D3). See [Acknowledgement](#acknowledgement).
 
-This project was carried out by Roland Chen and Najwa Sougrati for the course CSI5241.
+This project was carried out by Roland Chen and Najwa Sougrati for the course CSI5341.
 
 ## About This Project
 
