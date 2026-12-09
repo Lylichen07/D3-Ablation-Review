@@ -1,0 +1,541 @@
+\documentclass[conference]{IEEEtran}
+% Official IEEEtran conference template (IEEEtran.cls v1.8b, from CTAN). Build: make (in doc/)
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[font=footnotesize,labelsep=period]{caption}
+\renewcommand{\tablename}{Table}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% ---------------------------------------------------------------------
+% Drafting helpers. Set \draftfalse before submitting: guidance notes
+% disappear, and any placeholder left behind prints in red so it is easy to spot.
+\newif\ifdraft \draftfalse
+\newcommand{\ph}[1]{\textcolor{red}{[#1]}}                      % placeholder to replace
+\newcommand{\tbd}{\ph{--}}                                       % result not available yet
+\newcommand{\guide}[1]{\ifdraft\par\noindent{\color{gray}\small\itshape #1}\par\fi} % writing guidance
+% Figure placeholder: a framed box until the file exists in figures/
+\newcommand{\figbox}[2][\columnwidth]{%
+  \IfFileExists{figures/#2}{\includegraphics[width=#1]{#2}}%
+  {\fbox{\parbox[c][3cm][c]{0.9#1}{\centering\color{red}\small Figure: \detokenize{#2}}}}}
+% ---------------------------------------------------------------------
+
+\begin{document}
+\bstctlcite{IEEEexample:BSTcontrol}
+
+\title{Does D3 Need a Pre-Trained Encoder?\\
+Random-Weight Ablations of Training-Free AI-Generated Video Detection}
+
+\author{\IEEEauthorblockN{Roland Chen}
+\IEEEauthorblockA{School of Electrical Engineering and Computer Science\\
+University of Ottawa, Ottawa, Canada\\
+rchen095@uottawa.ca}
+\and
+\IEEEauthorblockN{Najwa Sougrati}
+\IEEEauthorblockA{School of Electrical Engineering and Computer Science\\
+University of Ottawa, Ottawa, Canada\\
+nsougrat@uottawa.ca}}
+
+\maketitle
+\pagestyle{plain}\thispagestyle{plain} % IEEEtran conference has no page numbers by default
+
+\begin{abstract}
+D3 is a training-free detector of AI-generated video. It encodes each frame
+with a pre-trained visual encoder and scores a video by the volatility of the
+second-order differences of its frame features. Its authors report similar
+accuracy with ten encoders, but all ten are pre-trained. We ask whether D3
+needs a pre-trained encoder at all. On GenVideo-Val, we compare two pre-trained
+encoders (X-CLIP B/16 and ResNet-18), the same two architectures with random
+weights (three seeds each), and a random projection of downsampled frames with
+no network. Following a decision rule fixed before any run, the randomly
+initialized ResNet-18 and X-CLIP reach 91.1 and 89.4 mAP, against 98.1 for
+pre-trained X-CLIP. Both exceed 88, the level of the best trained detector
+reported with D3 (88.07), so the hypothesis is accepted. The random
+projection, with no network, reaches 93.5 mAP. Pre-training still helps on
+every one of the ten generators (sign test, $p = 0.002$), by 5.6 mAP on average
+for ResNet-18 and 8.7 for X-CLIP. We also identify a
+frame-count confound in the evaluation protocol and bound its effect on our
+verdict. D3's signal comes mainly from its second-order statistic;
+pre-training refines it rather than creates it.
+\end{abstract}
+
+\begin{IEEEkeywords}
+AI-generated video detection, training-free detection, random features,
+second-order features, ablation study
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Generated video is becoming hard to tell apart from real footage, and
+detectors trained on one generator often fail on the next. D3~\cite{zheng2025d3}
+avoids training altogether. It passes each frame through a pre-trained visual
+encoder, measures how far the features move between consecutive frames (first
+order), then how that movement changes (second order). The score of a video is
+the standard deviation of the second-order sequence. With an X-CLIP
+encoder~\cite{ni2022xclip}, D3 reaches 97.72 mAP on
+GenVideo-Val~\cite{chen2024demamba}.
+
+The D3 authors compare ten encoders and report between 94.28 and 97.72 mAP.
+They conclude that second-order features stay meaningful across feature
+spaces~\cite[Sec.~5.1]{zheng2025d3}. However, all ten encoders are
+pre-trained. If \emph{which} pre-trained encoder is used barely matters, the
+next question is whether pre-training is needed at all. Networks with random
+weights are known to give useful features~\cite{jarrett2009,saxe2011}, and
+random projections preserve distances~\cite{johnson1984}. If D3 relies mainly
+on its temporal statistic, an untrained encoder should do almost as well.
+
+We test this with five inference-only conditions: two reproductions with
+pre-trained encoders, the same two architectures with random weights, and a
+random projection with no network. The hypothesis and the decision thresholds
+were fixed in our proposal before any experiment. Our contributions are:
+\begin{itemize}
+  \item a reproduction of two encoder conditions from the D3 paper;
+  \item an ablation with randomly initialized encoders (three seeds each) and
+        a no-network random projection;
+  \item a statistical reading of the pre-registered thresholds: a comparison
+        with trained detectors, seed-level checks, a paired test and bootstrap intervals
+        across generators;
+  \item a frame-count confound that we found in the evaluation protocol, with
+        a measurement and a bound on its effect on the verdict.
+\end{itemize}
+Our code is publicly available (see the Code Availability section).
+
+% =====================================================================
+\section{Related Work}
+\label{sec:related}
+
+\textbf{AI-generated video detection.} Most detectors are trained on generated
+videos. Chen \emph{et al.}~\cite{chen2024demamba} release GenVideo, a
+million-scale benchmark, and its validation split GenVideo-Val, which we use.
+D3~\cite{zheng2025d3} needs no training: it only uses a frozen encoder and a
+fixed statistic.
+
+\textbf{Random and untrained networks as feature extractors.} Jarrett
+\emph{et al.}~\cite{jarrett2009} found that a two-stage convolutional network
+with random filters reaches almost 63\% accuracy on Caltech-101, provided
+that it has the right non-linearities and pooling. Saxe
+\emph{et al.}~\cite{saxe2011} showed that convolutional pooling architectures
+are frequency selective and translation invariant even with random weights,
+and used random weights to rank architectures without training. Random Fourier
+features~\cite{rahimi2007} and extreme learning machines~\cite{huang2006elm}
+fix a random first layer and learn only a linear output. Giryes
+\emph{et al.}~\cite{giryes2016} showed that networks with random Gaussian
+weights preserve the metric structure of their input. Deep Image
+Prior~\cite{ulyanov2018dip} showed that the structure of an untrained
+convolutional network already captures much of the statistics of natural
+images.
+
+\textbf{Pre-training without natural images.} Kataoka
+\emph{et al.}~\cite{kataoka2020fractal} pre-train networks on fractal images,
+and Baradad \emph{et al.}~\cite{baradad2021noise} on synthetic noise
+processes. Both obtain useful features without natural images. We go one step
+further and use no training at all.
+
+\textbf{Random projections.} The Johnson--Lindenstrauss
+lemma~\cite{johnson1984} states that a random linear map to a lower dimension
+preserves pairwise distances up to a small relative error, and
+Achlioptas~\cite{achlioptas2003} showed that simple $\pm1$ matrices are
+enough. This motivates our no-network baseline.
+
+% =====================================================================
+\section{Method}
+\label{sec:method}
+
+\subsection{The D3 Score}
+
+Let $x_1,\dots,x_T$ be the frames of a video and $E$ an encoder, with
+features $f_t = E(x_t) \in \mathbb{R}^d$. Following the official
+implementation~\cite{d3code}, D3 computes
+\begin{align}
+  d_t &= \lVert f_{t+1} - f_t \rVert_2, & t &= 1,\dots,T-1,\\
+  a_t &= d_{t+1} - d_t,                 & t &= 1,\dots,T-2,\\
+  s   &= \operatorname{std}(a_1,\dots,a_{T-2}), &&
+\end{align}
+where $\operatorname{std}$ is the sample standard deviation. In the official
+evaluation, a \emph{higher} score indicates a \emph{real} video: average
+precision is computed with real videos as the positive class. D3 has no
+trainable parameter, so changing $E$ is the only way to change the detector.
+
+\subsection{Experimental Conditions}
+
+Table~\ref{tab:conditions} lists the five conditions. Condition~1 is the
+paper's main setting: the vision encoder of X-CLIP B/16~\cite{ni2022xclip}, a
+ViT-B/16~\cite{dosovitskiy2021vit} with cross-frame communication, using the
+pooled output. Condition~2 is ResNet-18~\cite{he2016resnet} pre-trained on
+ImageNet, without its classification layer. Conditions~3 and~4 use the same
+architectures with random weights: torchvision's default initialization for
+ResNet-18, and the Hugging Face default initialization for X-CLIP (zero-mean
+Gaussian weights). Condition~5 has no network. It average-pools each frame to
+$32\times32$ pixels and multiplies the resulting 3072-dimensional vector by a
+fixed matrix $W \in \mathbb{R}^{3072\times768}$ with entries drawn from
+$\mathcal{N}(0, 1/768)$. The seed fixes the random weights. The same seed
+always gives the same weights.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}clll@{}}
+\toprule
+\# & Encoder & Weights & Dim. \\
+\midrule
+1 & X-CLIP B/16 vision encoder & pre-trained (Kinetics-400) & 768 \\
+2 & ResNet-18                  & pre-trained (ImageNet)     & 512 \\
+3 & ResNet-18                  & random                     & 512 \\
+4 & X-CLIP B/16 vision encoder & random                     & 768 \\
+5 & Random projection          & random, no network         & 768 \\
+\bottomrule
+\end{tabular}
+\caption{Experimental conditions. Conditions 3--5 are run with seeds 0, 1
+and 2.}
+\label{tab:conditions}
+\end{table}
+
+\subsection{Hypothesis and Decision Rule}
+\label{sec:rule}
+
+\textbf{Hypothesis.} D3's performance does not depend on the learned content
+of its encoder: with random weights, D3 keeps most of its performance.
+
+\textbf{Decision rule (fixed before any run).} We use the mean mAP over three
+seeds of conditions~3 and~4. If both exceed 88, the hypothesis is accepted. If
+both are below 70, it is rejected. Any other outcome, including disagreement
+between the two architectures, indicates partial dependence. Condition~5 is
+read separately: reaching 88 with no network would show that no learned
+representation is needed at all. Conditions~1 and~2 are reproductions,
+checked against the reported 97.72 and 96.39 mAP.
+
+\textbf{Reading the thresholds.} We chose 88 and 70 by judgment when writing
+the proposal, with no statistical model behind them. For reference, 88 is
+6.3~mAP below the weakest of the ten pre-trained encoders reported for
+D3~(94.28). The paper also reports nine detectors trained on generated videos
+and tested on GenVideo~\cite{zheng2025d3}: the best reaches 88.07~mAP
+(FID~\cite{zheng2024fid}) and the median 71.26 (NPR~\cite{tan2024npr}). Read this way, a random-weight D3 above 88 matches
+the best trained detector, one below 70 is no better than a typical one, and
+one in between beats a typical trained detector but not the best. In our own runs, chance
+performance is not 50 mAP. With real videos as the positive class, a random
+score has an expected AP equal to the share of real videos in the run. This
+share varies with the size of each fake subset, from 50.0\% to 94.7\%
+(Table~\ref{tab:subsets}), and its mean over the ten subsets is 59.37 mAP.
+In addition to the thresholds, we check the verdict against the seed: we call
+it \emph{robust to the seed} when every seed of each random encoder falls on
+the same side of the threshold as its mean. We also check it against the
+choice of generators, with a bootstrap over subsets (Sec.~\ref{sec:stats}).
+
+% =====================================================================
+\section{Experimental Setup}
+\label{sec:setup}
+
+\subsection{Data}
+
+GenVideo-Val~\cite{chen2024demamba} contains real videos from
+MSR-VTT~\cite{xu2016msrvtt} and ten subsets of generated videos
+(Table~\ref{tab:subsets}). Each run pairs the same 1000 real videos with one
+fake subset, capped at its first 1000 videos. Videos with fewer than 8 frames
+cannot be scored. The evaluation code stops on them, so no completed run
+contains one. mAP is the unweighted mean of the ten per-subset APs, as in the
+paper, so Sora (56 fakes) counts as much as Gen2 (1000 fakes).
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrr|rrrrr@{}}
+\toprule
+ & & 8-fr. & & \multicolumn{5}{c}{AP (\%) for condition} \\
+Subset & Fakes & (\%) & Chance & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+Crafter     & 1000 &  87.1 & 50.00 & 98.59 & 97.35 & 89.02 & 86.49 & 91.35 \\
+Gen2        & 1000 &   0.0 & 50.00 & 99.32 & 99.16 & 94.68 & 92.15 & 97.19 \\
+HotShot     &  700 & 100.0 & 58.82 & 98.45 & 98.04 & 94.96 & 94.28 & 96.47 \\
+Lavie       & 1000 &   0.0 & 50.00 & 97.60 & 95.16 & 80.67 & 78.09 & 86.79 \\
+ModelScope  &  700 &   0.0 & 58.82 & 97.18 & 94.61 & 88.20 & 87.56 & 92.62 \\
+MoonValley  &  626 & 100.0 & 61.50 & 99.47 & 99.26 & 97.40 & 95.45 & 97.48 \\
+MorphStudio &  700 &   0.0 & 58.82 & 98.59 & 97.23 & 85.80 & 81.67 & 92.03 \\
+Show\_1     &  700 &   0.0 & 58.82 & 99.08 & 99.14 & 96.41 & 95.11 & 97.71 \\
+Sora        &   56 &   0.0 & 94.70 & 99.84 & 99.73 & 98.89 & 98.65 & 99.24 \\
+WildScrape  &  914 &  13.3 & 52.25 & 92.85 & 87.93 & 85.20 & 84.82 & 84.43 \\
+\midrule
+mAP         &      &       & 59.37 & 98.10 & 96.76 & 91.12 & 89.43 & 93.53 \\
+\bottomrule
+\end{tabular}
+\caption{Fake subsets of GenVideo-Val and AP (\%) per condition, seeds
+averaged. ``8-fr.'': share of fakes scored on 8 frames instead of 16; all real
+videos are scored on 16. ``Chance'': expected AP of a random score.}
+\label{tab:subsets}
+\end{table}
+
+\subsection{Preprocessing}
+
+We keep the official preprocessing~\cite{d3code}, so that conditions~1 and~2
+reproduce the paper. Frames are extracted at 8~fps from a 3-second clip. For
+videos longer than 4~s, the clip starts at a random whole second. This applies
+to all real videos, all Sora videos and part of WildScrape. Each video is
+scored on its first 16 frames (2~s), or on its first 8 frames if it has fewer
+than 16. Each frame is cropped by 10\% on both sides of its longer dimension,
+resized to $224\times224$, and normalized with ImageNet statistics. The same
+normalization is used for every encoder, including X-CLIP. As in the original
+code, frames are read in OpenCV's BGR channel order. X-CLIP's vision encoder
+exchanges information across frames in groups of 8, so a 16-frame video is
+processed as two independent groups.
+
+\subsection{Frame-Count Confound}
+\label{sec:confound}
+
+Under this protocol, every real video is scored on 16 frames, but every fake
+in HotShot and MoonValley, and 87\% of the fakes in Crafter, are scored on 8
+(Table~\ref{tab:subsets}). With 8 frames, the score is the standard deviation
+of 6 values over 1~s instead of 14 values over 2~s, which tends to lower it
+and makes these fakes look more generated. Frame count alone would separate
+real from fake perfectly on HotShot and MoonValley. The confound applies to
+every condition, but its size may differ between encoders. We measure it on
+one subset by scoring every video on its first 8 frames
+(Sec.~\ref{sec:res-confound}).
+
+\subsection{Statistical Analysis}
+\label{sec:stats}
+
+Our runs record the AP of each run but not the score of each video, so we
+cannot resample videos. We therefore measure uncertainty over the two sources
+we observe. Over seeds, we report the mean and standard deviation of each
+random condition's mAP and check each seed against the thresholds. Over
+generators, we compare a pre-trained encoder with its random version by
+treating the ten subsets as paired observations, and apply an exact two-sided
+sign test to the per-subset AP differences. We also resample the ten subsets
+with replacement (10\,000 resamples) to obtain 95\% percentile bootstrap
+intervals~\cite{efron1993} on mAP and on the gain from pre-training, and the
+share of resamples in which a random encoder falls below 88. With only ten
+subsets, these intervals are approximate.
+
+\subsection{Implementation}
+
+All 110 runs (5 conditions, 3 seeds for the random ones, 10 subsets) were made
+with the official evaluation code, extended with seeds, on one machine with an
+AMD Ryzen AI 7 350 CPU and a Radeon 860M GPU (ROCm), using PyTorch 2.8,
+torchvision 0.23 and Hugging Face Transformers 4.57. The 110 runs took about
+a day and a half in total. The frame-count measurement (Sec.~\ref{sec:res-confound}) was made
+on a second machine (AMD Ryzen 5 5600H, CPU only) with its own copy of the
+data, under both protocols.
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Reproduction}
+
+Pre-trained X-CLIP reaches 98.10 mAP and pre-trained ResNet-18 96.76, against
+97.72 and 96.39 reported~\cite{zheng2025d3} (Table~\ref{tab:summary}). Both
+are 0.4 above the reported values, a gap that the selection of videos (the
+first 1000 of each subset) and the random clip of each real video may
+explain; we did not test this. We consider both conditions reproduced.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2pt}
+\begin{tabular}{@{}clccc@{}}
+\toprule
+\# & Condition & mAP & Seeds & Generators \\
+\midrule
+1 & X-CLIP, pre-trained    & 98.10            & --           & 96.7--99.1 \\
+2 & ResNet-18, pre-trained & 96.76            & --           & 94.4--98.5 \\
+3 & ResNet-18, random      & 91.12 $\pm$ 0.78 & 90.30--91.84 & 87.4--94.6 \\
+4 & X-CLIP, random         & 89.43 $\pm$ 0.11 & 89.31--89.51 & 85.4--93.3 \\
+5 & Random projection      & 93.53 $\pm$ 0.01 & 93.52--93.54 & 90.5--96.3 \\
+\midrule
+  & Accept threshold       & 88.00            & --           & --         \\
+  & Reject threshold       & 70.00            & --           & --         \\
+  & Chance                 & 59.37           & --           & --         \\
+\bottomrule
+\end{tabular}
+\caption{mAP per condition: mean $\pm$ standard deviation over three seeds
+for random conditions, lowest and highest seed, and 95\% bootstrap interval over
+the ten generators (Sec.~\ref{sec:stats}).}
+\label{tab:summary}
+\end{table}
+
+\subsection{Random Encoders and the Pre-Registered Verdict}
+
+The randomly initialized ResNet-18 and X-CLIP reach 91.12 and 89.43 mAP
+(Table~\ref{tab:summary}). Both exceed 88, so by the pre-registered rule
+\textbf{the hypothesis is accepted}. The verdict is robust to the seed: every
+seed of both encoders is above 88, the lowest at 89.31, so any accept
+threshold up to 89.31 gives the same verdict on every seed. The verdict is less
+robust to the choice of generators. When we resample the ten subsets
+(Sec.~\ref{sec:stats}), the 95\% interval of the mAP is 87.4--94.6 for
+ResNet-18-rand and 85.4--93.3 for X-CLIP-rand (conditions~3 and~4). The mAP of X-CLIP-rand falls
+below 88 in 25\% of the resamples, and that of ResNet-18-rand in 5\%.
+X-CLIP-rand is the closest to the threshold, only 1.4~mAP above 88. Its mAP
+has a standard deviation of only 0.11 over seeds, but its AP changes much more
+from one generator to another (78.1 to 98.7, Table~\ref{tab:subsets}).
+
+Read separately, the random projection reaches 93.53 mAP with no network, so
+it would pass the accept threshold too. It even beats both random networks, on
+9 of the 10 subsets (all but WildScrape).
+
+Pre-training still helps. Each pre-trained encoder beats its random version on
+all ten subsets (sign test, $p = 0.002$ for both architectures), by 5.6~mAP on
+average for ResNet-18 and 8.7 for X-CLIP (95\% intervals 3.2--8.5 and
+5.4--12.3).
+
+\subsection{Frame-Count Confound}
+\label{sec:res-confound}
+
+We scored HotShot with the random projection (seed 0) on the second machine,
+once under the paper protocol and once with every video on its first 8
+frames. AP drops from 96.79 to 95.26. (On the main machine, seed 0 of the same
+condition gives 96.48 under the paper protocol; the two machines' copies of
+the data differ.) The median score of real videos falls
+from 22.6 to 18.9, while that of fakes stays at 2.3, so most of the separation
+remains once frame counts are equal. Here, the confound is worth about
+1.5~AP.
+
+We did not measure it for the other conditions, but we can bound its effect
+on the verdict. Removing the confound is expected to lower AP mainly on the
+three subsets where most fakes use 8 frames, each of which weighs one tenth of
+the mAP; WildScrape (13\% of fakes) is affected much less. X-CLIP-rand
+would fall below 88 only if the confound were worth more than 4.8~AP on
+average on HotShot, MoonValley and Crafter, about three times what we
+measured. ResNet-18-rand would need more than 10.4~AP.
+\guide{If the 15 runs of the 8-frame control (3 subsets, 5 conditions, seed 0)
+are made, replace this paragraph with the measured drops and the corrected
+mAP.}
+
+\subsection{Where Pre-Training Matters}
+
+The gain from pre-training is uneven (Table~\ref{tab:subsets}). It is largest
+on Lavie (+19.5 AP for X-CLIP, +14.5 for ResNet-18) and MorphStudio (+16.9 and
++11.4), and smallest on Sora (+1.2 and +0.8), where chance is already 94.7.
+WildScrape is the hardest subset for the pre-trained encoders and the random
+projection; for the random networks, Lavie is harder (80.7 and 78.1). On
+WildScrape, the random projection does nearly as well as the random networks
+(84.4 against 85.2 and 84.8), and only pre-trained X-CLIP stands out (92.9).
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What Carries the Performance}
+
+The random ResNet-18 and X-CLIP reach 91.1 and 89.4 mAP, and a random projection of
+downsampled pixels reaches 93.5, against 98.1 for pre-trained X-CLIP. Most of D3's signal therefore
+comes from the second-order statistic itself, applied to almost any feature
+space that preserves distances between frames. The random networks even lose
+part of that signal, since both score below the random projection. We have not
+tested why. One possibility is that their nonlinear layers change the
+distances between frames that D3 relies on, which a linear projection
+preserves. Pre-training recovers this loss and adds a gain on every
+generator.
+
+The Johnson--Lindenstrauss lemma~\cite{johnson1984,achlioptas2003} explains
+the behavior of the random projection. For a fixed vector $v$,
+$\lVert W^\top v\rVert^2 / \lVert v\rVert^2$ follows a $\chi^2$ distribution
+with $k = 768$ degrees of freedom divided by $k$. Its relative standard
+deviation is $\sqrt{2/k} \approx 5\%$. The distances $d_t$ that D3 computes on
+projected features are therefore close to the distances between the raw
+$32\times32$ frames, whatever the seed. Condition~5 thus approximates D3 on
+downsampled pixels. This bound holds for each $d_t$, not for the differences
+$a_t$, which can be much smaller, so it does not by itself rule out an effect
+of the seed. In practice, the three seeds span only 0.02~mAP, the smallest
+spread of all random conditions.
+
+\subsection{Implications for D3}
+
+The D3 authors conclude that second-order features remain meaningful across
+feature spaces~\cite[Sec.~5.1]{zheng2025d3}. Our results extend this beyond
+pre-trained spaces: on GenVideo-Val, the statistic works in untrained feature
+spaces and even on downsampled pixels. The choice of a pre-trained encoder is
+worth 5 to 9~mAP, not the bulk of the performance. In practice, the
+no-network variant costs little more than loading the frames, while
+pre-trained X-CLIP remains the better detector, especially on hard subsets
+such as WildScrape and Lavie.
+
+\subsection{Limitations}
+
+\begin{itemize}
+  \item We test one benchmark, GenVideo-Val. The other datasets of the
+        paper (EvalCrafter, VideoPhy, VidProM) are not tested.
+  \item Our runs did not save per-video scores, so our intervals cover seeds
+        and generators but not the sampling of videos.
+  \item The frame-count confound is measured on one subset and one condition.
+        For the others, we only bound its effect.
+  \item Every run uses the same 1000 real videos, so the ten subsets are not
+        independent, although the sign test and the generator bootstrap
+        treat them as such. Subsets are capped at 1000 fakes.
+  \item mAP weights subsets equally. Sora has only 56 fakes and a chance AP of
+        94.7, so it carries little information about any condition.
+  \item Each real video is scored on one random 2-second clip. Our seeds do
+        not measure how much the choice of clip changes the results.
+  \item We keep the original preprocessing (ImageNet normalization and BGR
+        order for every encoder). It may not suit X-CLIP, which was trained
+        with CLIP statistics on RGB frames.
+  \item Random weights follow library defaults. In inference mode, the batch
+        normalization layers of the random ResNet-18 use their initial
+        statistics and act as the identity. Other initializations may behave
+        differently.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We asked whether D3 needs a pre-trained encoder. By the rule we fixed in
+advance, it does not: with random weights, ResNet-18 and X-CLIP reach 91.1
+and 89.4 mAP on GenVideo-Val, on every seed, and a random projection with no
+network reaches 93.5. The X-CLIP result is close to the threshold and depends
+on which generators are tested (95\% interval 85.4--93.3). Pre-training still adds 5.6 to 8.7~mAP and helps on
+every generator, so it refines D3 rather than enables it. A frame-count
+confound in the evaluation protocol could inflate these numbers, but our
+measurement and bound make it unlikely to change the verdict. Measuring the
+confound for every encoder and testing other benchmarks are the next steps.
+
+% =====================================================================
+\section*{Code Availability}
+
+Our code is available at
+\url{https://github.com/Lylichen07/D3-Ablation-Review}. It builds on the official D3 implementation~\cite{d3code} (MIT
+License). The D3 score and the preprocessing are unchanged. Data
+preparation follows DeMamba~\cite{chen2024demamba}. Our additions are the
+randomly initialized encoders, the random-projection baseline, the seeding of
+random weights, the 8-frame option used in Sec.~\ref{sec:res-confound}, and
+the scripts that run the experiments and collect the results. Added after the
+main runs, the code also skips videos with fewer than 8 frames instead of
+stopping, and saves the score of each video.
+
+\section*{Contributions and Use of AI Tools}
+
+\textbf{Contributions.}
+\begin{itemize}
+\item \textbf{Roland Chen:} designed the ablation study and its decision rule,
+  implemented the randomly initialized encoders, the random-projection
+  baseline, the seeding and the 8-frame control, ran the local check runs and
+  the statistical analysis, and wrote the Introduction, Related Work, Method,
+  Experimental Setup and Conclusion of the report.
+  Organized and tested the code for submission.
+\item \textbf{Najwa Sougrati:} also helped design the ablation study, prepared
+  the GenVideo-Val data, wrote the shell script that runs the experiments,
+  ran the 110 main runs on her GPU, kept a log of the issues we ran into and
+  how we solved them, wrote the Results and Discussion of the report, designed
+  and built the presentation slides, and tested the code for submission.
+\end{itemize}
+Both members ran experiments on their own machines. We then compared the
+results: the report uses the 110 main runs, and the local runs served as
+checks on them.
+
+\textbf{Use of AI tools.} Claude was used to help debug code, understand
+challenging concepts and search for targeted literature; we checked every
+reference ourselves. It also helped improve our initial design for the
+ablation study, write the analysis scripts, edit the report text, and create
+the tables in the report.
+
+{\small
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+}
+
+\end{document}
