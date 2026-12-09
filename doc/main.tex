@@ -220,12 +220,12 @@ and the median 71.26 (NPR). Read this way, a random-weight D3 above 88 matches
 the best trained detector, one below 70 is no better than a typical one, and
 one in between beats a typical trained detector but not the best. These
 baselines compute AP with fake videos as the positive class (chance about
-41~mAP instead of 59), so this match is only indicative. Chance
+41~mAP instead of 59), so this match is only indicative. In our own runs, chance
 performance is not 50 mAP. With real videos as the positive class, a random
 score has an expected AP equal to the share of real videos in the run. This
 share varies with the size of each fake subset, from 50.0\% to 94.7\%
 (Table~\ref{tab:subsets}), and its mean over the ten subsets is 59.37 mAP.
-Beside the thresholds, we check the verdict against the seed: we call
+In addition to the thresholds, we check the verdict against the seed: we call
 it \emph{robust to the seed} when every seed of each random encoder falls on
 the same side of the threshold as its mean. We also check it against the
 choice of generators, with a bootstrap over subsets (Sec.~\ref{sec:stats}).
@@ -390,8 +390,8 @@ average for ResNet-18 and 8.7 for X-CLIP (95\% intervals 3.2--8.5 and
 
 We scored HotShot with the random projection (seed 0) on the second machine,
 once under the paper protocol and once with every video on its first 8
-frames. AP drops from 96.79 to 95.26. (Under the paper protocol, the same
-condition gives 96.48 in Table~\ref{tab:subsets}; the two machines' copies of
+frames. AP drops from 96.79 to 95.26. (On the main machine, seed 0 of the same
+condition gives 96.48 under the paper protocol; the two machines' copies of
 the data differ.) The median score of real videos falls
 from 22.6 to 18.9, while that of fakes stays at 2.3, so most of the separation
 remains once frame counts are equal. Here, the confound is worth about
@@ -504,7 +504,9 @@ License). The D3 score and the preprocessing are unchanged. Data
 preparation follows DeMamba~\cite{chen2024demamba}. Our additions are the
 randomly initialized encoders, the random-projection baseline, the seeding of
 random weights, the 8-frame option used in Sec.~\ref{sec:res-confound}, and
-the scripts that run the experiments and collect the results.
+the scripts that run the experiments and collect the results. Added after the
+main runs, the code also skips videos with fewer than 8 frames instead of
+stopping, and saves the score of each video.
 
 \section*{Contributions and Use of AI Tools}
 
