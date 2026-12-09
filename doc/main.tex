@@ -218,9 +218,7 @@ D3~(94.28). The paper also reports nine detectors trained on generated videos
 and tested on GenVideo~\cite{zheng2025d3}: the best reaches 88.07~mAP
 (FID~\cite{zheng2024fid}) and the median 71.26 (NPR~\cite{tan2024npr}). Read this way, a random-weight D3 above 88 matches
 the best trained detector, one below 70 is no better than a typical one, and
-one in between beats a typical trained detector but not the best. These
-baselines compute AP with fake videos as the positive class (chance about
-41~mAP instead of 59), so this match is only indicative. In our own runs, chance
+one in between beats a typical trained detector but not the best. In our own runs, chance
 performance is not 50 mAP. With real videos as the positive class, a random
 score has an expected AP equal to the share of real videos in the run. This
 share varies with the size of each fake subset, from 50.0\% to 94.7\%
